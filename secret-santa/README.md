@@ -1,0 +1,1 @@
+"Secret Santa" — หน้าเว็บอยู่ที่ ../secret-santa.html; Backend เป็น Cloudflare Worker พร้อม R2 binding BUCKET. ทดสอบด้วย npm test. ห้องส่งเฉพาะผลเข้ารหัส RSA-OAEP ของสมาชิกที่ยืนยันด้วย token; private key อยู่บนเครื่องผู้ร่วมเล่น. ไม่ตรวจตัวตนจริง จึงให้แต่ละคนเลือกชื่อตนเองเท่านั้น. ไม่เปิดเผยกุญแจสำรอง. ระบบใช้ conditional R2 writes ป้องกันผลทับกันเมื่อเข้าพร้อมกัน.
