@@ -1,636 +1,144 @@
 <!doctype html>
-<html lang="th">
+<html lang="th"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>สุ่มชื่อ</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@600&family=Montserrat:wght@400;500;600;700&family=Roboto+Condensed:wght@700&family=Sarabun:wght@400;500;600;700&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>จับของขวัญ อิอิ</title>
 <style>
-/* Layout: dark-teal header band with lime edge; picker = dark-teal stage + side panel (stacks under 760px); square corners throughout */
-:root {
-  --teal: #007377; --teal-dark: #004848; --lime: #daff55;
-  --bg: #f4f7f8; --surface: #ffffff; --fg: #333333; --heading: #1f2a2b; --muted: #5f6b73; --line: #e2e8f0;
-  --accent: #007377; --accent-hover: #004848; --on-accent: #ffffff; --sel-bg: #c4e3e6; --danger: #b3261e;
-  --stage-bg: #004848; --stage-fg: #ffffff; --stage-muted: #b9d6d8;
-  --display: 'Roboto Condensed', 'Kanit', 'Arial Narrow', sans-serif;
-  --body: 'Montserrat', 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0d1517; --surface: #152224; --fg: #dfe8e9; --heading: #f2f7f7; --muted: #9db0b3; --line: #27393c;
-  --accent: #66bac0; --accent-hover: #8fd0d4; --on-accent: #00292b; --sel-bg: #1d3d40; --danger: #ff8a80;
-  --stage-bg: #003737; --stage-fg: #ffffff; --stage-muted: #9cc4c6; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0d1517; --surface: #152224; --fg: #dfe8e9; --heading: #f2f7f7; --muted: #9db0b3; --line: #27393c;
-  --accent: #66bac0; --accent-hover: #8fd0d4; --on-accent: #00292b; --sel-bg: #1d3d40; --danger: #ff8a80;
-  --stage-bg: #003737; --stage-fg: #ffffff; --stage-muted: #9cc4c6; color-scheme: dark }
-
-[hidden] { display: none !important }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 400 1rem/1.65 var(--body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px }
-main { max-width: 1040px; margin: 0 auto; display: grid; gap: 24px }
-h1, h2 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; line-height: 1.2; color: var(--heading) }
-h2 { font-size: 1.3rem; text-transform: uppercase; letter-spacing: .02em }
-p { margin: 0 }
-.muted { color: var(--muted) }
-
-/* Header band: the dark-teal hero with a lime edge */
-header { background: var(--teal-dark); border-left: 12px solid var(--lime); padding: 28px 28px 24px; display: grid; gap: 6px }
-header h1 { color: var(--lime); font-size: clamp(2rem, 5vw, 2.75rem) }
-header .muted { color: #ffffff; font-weight: 500 }
-
-.card { background: var(--surface); border: 1px solid var(--line); padding: 24px; display: grid; gap: 16px; min-width: 0 }
-
-/* Buttons: square, uppercase condensed; solid teal or 3px teal outline */
-button, select { font: inherit; color: inherit; min-height: 44px; border-radius: 0; cursor: pointer; touch-action: manipulation }
-button { font-family: var(--display); font-weight: 700; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .03em;
-  border: 3px solid var(--accent); background: var(--surface); color: var(--accent); padding: 0 16px }
-button:hover:not(:disabled) { border-color: var(--accent-hover); color: var(--accent-hover) }
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent) }
-button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent) }
-button:disabled { opacity: .45; cursor: not-allowed }
-select { border: 1px solid #cccccc; background: var(--surface); padding: 0 12px; max-width: 100% }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
-.error { color: var(--danger); font-weight: 600 }
-
-/* Step 1: import */
-.drop { display: grid; place-items: center; gap: 8px; text-align: center; padding: 40px 16px; border: 2px dashed var(--accent); cursor: pointer }
-.drop.over, .drop:focus-within, .drop:hover { background: var(--sel-bg) }
-.drop strong { font-family: var(--display); font-weight: 700; font-size: 1.25rem; color: var(--heading) }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
-
-/* Step 2: column preview */
-.table-wrap { overflow-x: auto; border: 1px solid var(--line) }
-table { border-collapse: collapse; width: 100%; font-size: .95rem }
-th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap }
-tbody tr:last-child td { border-bottom: 0 }
-th { padding: 6px }
-th button { width: 100%; min-height: 40px; text-align: left; white-space: nowrap; border-width: 2px; font-size: .95rem; text-transform: none }
-th button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent) }
-td.sel { background: var(--sel-bg); font-weight: 600 }
-
-/* Step 3: picker — the stage is the dark-teal band, winner in lime */
-.picker { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start }
-@media (max-width: 760px) { .picker { grid-template-columns: 1fr } }
-.stage { background: var(--stage-bg); border-color: var(--stage-bg); color: var(--stage-fg); text-align: center; padding-block: 40px }
-.stage .muted { color: var(--stage-muted) }
-.name { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 7vw, 4.75rem); line-height: 1.2; color: var(--lime);
-  min-height: 2.4em; display: grid; place-items: center; overflow-wrap: anywhere }
-.name.idle { color: var(--stage-muted); font-size: clamp(1.25rem, 3vw, 1.75rem) }
-.name.spinning { color: var(--stage-fg); opacity: .75 }
-.name.won { animation: land .35s ease-out }
-@keyframes land { from { transform: scale(.92) } to { transform: scale(1) } }
-.stage .row { justify-content: center }
-.stage button { background: transparent; border-color: var(--stage-fg); color: var(--stage-fg) }
-.stage button:hover:not(:disabled) { border-color: var(--lime); color: var(--lime) }
-.stage button.primary, .stage button.primary:hover:not(:disabled) { background: var(--lime); border-color: var(--lime); color: #003737 }
-.stage :focus-visible { outline-color: var(--lime) }
-button.spin { min-height: 56px; padding: 0 48px; font-size: 1.4rem }
-.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 500 }
-.switch input { width: 20px; height: 20px; accent-color: var(--lime) }
-kbd { font: 600 .85em var(--body); border: 1px solid var(--stage-muted); border-bottom-width: 2px; padding: 0 6px }
-.count { font-family: var(--display); font-weight: 700; font-size: 2.5rem; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1 }
-ol { margin: 0; padding-left: 2.2em; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; font-variant-numeric: tabular-nums }
-ol li { overflow-wrap: anywhere }
-.history-card { grid-column: 1 / -1 }
-#history { max-height: none; overflow: visible; gap: 0; font-size: 1.1rem }
-#history li { padding: 10px 0 10px 8px; border-bottom: 1px solid var(--line) }
-#history li:last-child { border-bottom: 0; font-weight: 700; color: var(--accent) }
-#history li::marker { font-family: var(--display); font-weight: 700; color: var(--accent) }
-.roster { grid-column: 1 / -1; display: block }
-.roster > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none }
-.roster > summary::-webkit-details-marker { display: none }
-.roster > summary::after { content: ""; width: 12px; height: 12px; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); transform: rotate(45deg); transition: transform .15s; flex: none }
-.roster[open] > summary::after { transform: rotate(-135deg) }
-.roster[open] > summary { margin-bottom: 12px }
-#roster-hint { margin-bottom: 12px }
-#roster { display: block; columns: 15rem; column-gap: 32px; max-height: none; overflow: visible }
-#roster li { break-inside: avoid }
-#roster li.picked { text-decoration: line-through; color: var(--muted) }
-.dupe-box { display: grid; gap: 8px; border-left: 6px solid var(--accent); background: var(--sel-bg); padding: 12px 16px }
-.dupe-list { display: grid }
-.dupe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line) }
-.dupe-name { font-weight: 600; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere }
-.dupe-row label { display: inline-flex; align-items: center; gap: 8px }
-.dupe-row input { width: 4.5em; min-height: 40px; font: inherit; color: inherit; background: var(--surface); border: 1px solid #cccccc; border-radius: 0; padding: 0 8px }
-.dupe-row button { min-height: 40px; border-width: 2px; font-size: .95rem }
-.wheel-wrap { position: relative; width: min(100%, 440px); margin-inline: auto }
-.wheel-wrap::before { content: ""; position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 1;
-  border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--lime) }
-#wheel { display: block; width: 100%; aspect-ratio: 1 }
-.stage.wheel-on .name { font-size: clamp(1.5rem, 4.5vw, 2.75rem); min-height: 1.4em }
-.prize { font-family: var(--display); font-weight: 700; font-size: clamp(1.1rem, 2.6vw, 1.5rem); color: var(--stage-fg);
-  border: 2px solid var(--stage-muted); padding: 6px 16px; justify-self: center; overflow-wrap: anywhere }
-.prize.won { background: var(--lime); border-color: var(--lime); color: #003737 }
-label[for="prizes"] { font-family: var(--display); font-weight: 700; font-size: 1.3rem; text-transform: uppercase; color: var(--heading) }
-textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid #cccccc; border-radius: 0; padding: 8px 10px; width: 100%; box-sizing: border-box; resize: vertical }
-.hint { font-size: .9rem }
-.prize-note { color: var(--muted) }
-@media (prefers-reduced-motion: reduce) { .name.won { animation: none } }
-</style>
-
+*{box-sizing:border-box}
+:root{font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;color:#182e28;background:#fbfaf6;--pine:#104c3b;--quiet:#536961;--rule:#dadfd6;--red:#b43829}
+body,h1,h2,p,ul{margin:0}
+[hidden]{display:none!important}
+main,header{max-width:760px;margin:auto;padding-inline:clamp(18px,5vw,40px)}
+header{display:flex;align-items:center;gap:12px;padding-block:26px;color:var(--pine);font-size:1.25rem;font-weight:760}
+header:after{content:"";height:1px;flex:1;background:var(--rule);margin-left:6px}
+.mark{width:31px;height:24px;background:linear-gradient(90deg,transparent 40%,#ffc493 40% 60%,transparent 60%),linear-gradient(var(--red) 28%,#fbfaf6 28% 35%,var(--red) 35%);position:relative;border-radius:2px;margin-top:7px;transform:rotate(-7deg)}
+.mark:before,.mark:after{content:"";position:absolute;bottom:100%;width:11px;height:6px;border:2px solid var(--red);border-radius:12px 12px 0 12px;left:1px;transform:skewY(16deg)}
+.mark:after{left:15px;transform:scaleX(-1) skewY(16deg)}
+main{padding-bottom:60px}
+h1{font-size:clamp(1.85rem,5vw,2.4rem);line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere}
+h2{font-size:1.15rem}
+form,#room-view{display:grid;gap:21px}
+label{display:block;font-weight:650;margin-bottom:6px}
+input,textarea,select,button{font:inherit;color:inherit;border-radius:10px;min-height:49px;max-width:100%}
+input,textarea,select{appearance:none;display:block;width:100%;min-width:0;background:white;border:1px solid #b8c5bf;padding:11px 13px}
+input[type=date]{appearance:auto}
+textarea{resize:vertical;min-height:156px}
+::placeholder{color:#76827c}
+button,summary{cursor:pointer;touch-action:manipulation}
+button{font-weight:680;border:0;background:var(--pine);color:white;padding:11px 18px;width:100%}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #b95f37;outline-offset:3px}
+.row,.split{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+small,.hint,summary,.tag,#room-meta,#name-count{font-size:.91rem;font-weight:400;color:var(--quiet)}
+#room-meta:not(:empty){margin-top:6px;font-size:1rem}
+#name-count{margin-left:auto}
+.hint{margin-top:6px}
+details{border-top:1px solid var(--rule);padding-top:14px}
+summary{padding:6px 0;font-weight:600}
+details p{margin-block:8px}
+#room-view{gap:24px}
+#share,#backup,#hide-result{background:#e4eee7;color:var(--pine)}
+#share{margin-top:16px}
+#member-name{font-size:1.1rem;font-weight:600}
+#join,#reveal,#backup,#hide-result{margin-top:12px}
+#person{padding-right:40px}
+.select{position:relative}
+.select:after{content:"";width:8px;height:8px;border:solid var(--pine);border-width:0 2px 2px 0;position:absolute;right:18px;top:18px;transform:rotate(45deg);pointer-events:none}
+#result{background:#fff1dd;border-left:4px solid var(--red);padding:18px;margin-top:12px}
+#recipient{display:block;overflow-wrap:anywhere;font-size:1.8rem;color:var(--red)}
+#result:not([hidden])~#reveal{display:none}
+#refresh,#new-room{width:auto;color:var(--pine);background:none;padding:8px 0;font-size:.94rem;font-weight:600}
+#new-room{display:inline-block}
+.bar{height:6px;border-radius:5px;background:#dfe6df;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pine)}
+ul{padding:0;list-style:none}
+li{padding:12px 0;display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.tag{flex:none}
+.done .tag{color:var(--pine);font-weight:650}
+#error{color:#a32d20;overflow-wrap:anywhere}
+#error:not(:empty){padding:12px 0}
+@media(max-width:480px){header{padding-block:20px}.split{grid-template-columns:1fr;gap:16px}form,#room-view{gap:17px}}
+</style></head>
+<body>
+<header><i class="mark" aria-hidden="true"></i>จับของขวัญ อิอิ</header>
 <main>
-  <header>
-    <h1>สุ่มชื่อ</h1>
-    <a href="./secret-santa.html" style="color:var(--lime);font-weight:700">🎁 จับของขวัญ อิอิ</a>
-    <p class="muted">นำเข้ารายชื่อจาก Excel หรือ CSV แล้วสุ่มทีละคน</p>
-  </header>
-
-  <section id="import" class="card" aria-labelledby="import-h">
-    <h2 id="import-h">1. นำเข้าไฟล์รายชื่อ</h2>
-    <label class="drop" id="drop">
-      <strong>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</strong>
-      <span class="muted">รองรับ .xlsx, .xls, .csv และ .zip ที่มีไฟล์เหล่านี้ — ไฟล์อยู่ในเครื่องคุณ ไม่ถูกส่งไปที่ไหน</span>
-      <input id="file" class="sr" type="file" accept=".xlsx,.xls,.csv,.zip">
-    </label>
-    <p id="import-error" class="error" role="alert"></p>
-    <div class="row"><span class="muted">ยังไม่มีไฟล์?</span><button id="sample" type="button">ลองด้วยรายชื่อตัวอย่าง</button></div>
-  </section>
-
-  <section id="columns" class="card" aria-labelledby="columns-h" hidden>
-    <h2 id="columns-h">2. เลือกคอลัมน์ชื่อ-นามสกุล</h2>
-    <p class="muted" id="file-name"></p>
-    <div class="row" id="sheet-row"><label for="sheet">ชีต</label><select id="sheet"></select></div>
-    <p class="muted">คลิกหัวคอลัมน์ที่เป็นชื่อ-นามสกุล (แถวแรกถือเป็นหัวตาราง)</p>
-    <div class="table-wrap"><table id="preview"></table></div>
-    <p id="col-status" role="status"></p>
-    <div class="row" id="filter-row" hidden>
-      <button id="filter" type="button" aria-expanded="false" aria-controls="dupe-box">กรองรายชื่อซ้ำ</button>
-    </div>
-    <div id="dupe-box" class="dupe-box" hidden>
-      <p id="dupe-summary"></p>
-      <div id="dupe-list" class="dupe-list"></div>
-    </div>
-    <div class="row">
-      <button id="use" class="primary" type="button" disabled>ใช้รายชื่อนี้</button>
-      <button class="change-file" type="button">เปลี่ยนไฟล์</button>
-    </div>
-  </section>
-
-  <section id="picker" class="picker" hidden>
-    <div class="card stage" aria-labelledby="picker-h">
-      <h2 id="picker-h" class="sr">3. สุ่มชื่อ</h2>
-      <div id="wheel-wrap" class="wheel-wrap" hidden><canvas id="wheel" role="img" aria-label="วงล้อรายชื่อ"></canvas></div>
-      <p id="name" class="name idle">กดปุ่มสุ่มเพื่อเริ่ม</p>
-      <p id="prize" class="prize" hidden></p>
-      <p id="announce" class="sr" aria-live="polite"></p>
-      <div class="row">
-        <button id="spin" class="primary spin" type="button">สุ่ม</button>
-      </div>
-      <p class="muted">หรือกด <kbd>Shift</kbd></p>
-      <p id="done" class="error" hidden>สุ่มครบทุกคนแล้ว — กดรีเซ็ตเพื่อเริ่มใหม่</p>
-      <div class="row">
-        <label class="switch"><input id="wheel-mode" type="checkbox"> แบบวงล้อ</label>
-        <label class="switch"><input id="remove" type="checkbox" checked> ตัดชื่อที่สุ่มได้ออก</label>
-        <button id="reset" type="button">รีเซ็ต</button>
-        <button class="change-file" type="button">เปลี่ยนไฟล์</button>
-      </div>
-    </div>
-    <aside class="card" aria-label="สถานะการสุ่ม">
-      <div><p class="muted">เหลืออีก</p><p><span id="left" class="count">0</span> <span class="muted">จาก <span id="total">0</span> คน</span></p></div>
-      <label for="prizes">รางวัล / ภารกิจ</label>
-      <textarea id="prizes" rows="4" aria-describedby="prizes-hint" placeholder="ได้ขนม 1 ชิ้น&#10;ตอบคำถามข้อ 1&#10;ออกมาเล่าข่าว"></textarea>
-      <p id="prizes-hint" class="muted hint">บรรทัดละรายการ ตามลำดับการสุ่ม: บรรทัดแรกสำหรับคนแรก บรรทัดที่สองสำหรับคนที่สอง เว้นว่างได้ถ้าครั้งนั้นไม่มี</p>
-    </aside>
-    <section class="card history-card" aria-labelledby="history-h">
-      <h2 id="history-h">ประวัติที่สุ่มได้</h2>
-      <p id="history-empty" class="muted">ยังไม่มี</p>
-      <ol id="history"></ol>
-    </section>
-    <details class="card roster">
-      <summary><h2>รายชื่อทั้งหมด <span class="muted">(<span id="roster-count">0</span> คน)</span></h2></summary>
-      <p id="roster-hint" class="muted">ชื่อที่ขีดฆ่าคือสุ่มได้แล้ว และจะไม่ถูกสุ่มซ้ำจนกว่าจะกดรีเซ็ต</p>
-      <ol id="roster"></ol>
-    </details>
-  </section>
+<p id="error" role="alert"></p>
+<p id="loading" role="status" hidden>กำลังเปิดห้อง…</p>
+<div id="create">
+<form id="create-form">
+<h1>สร้างห้องแลกของขวัญ</h1>
+<div><label for="title">ชื่อกิจกรรม</label><input id="title" required maxlength="100" placeholder="เช่น ปีใหม่กับเพื่อน"></div>
+<div><div class="row"><label for="names">รายชื่อผู้เข้าร่วม</label><span id="name-count">0 คน</span></div>
+<textarea id="names" required rows="5" placeholder="ใส่ชื่อคนละบรรทัด&#10;ฟ้า&#10;นัท&#10;บีม" aria-describedby="names-help"></textarea>
+<p class="hint" id="names-help">อย่างน้อย 2 คน ชื่อต้องไม่ซ้ำกัน ถ้าร่วมเล่นด้วยให้ใส่ชื่อคุณด้วย</p></div>
+<div class="split">
+<div><label for="budget">งบของขวัญ <small>(ถ้ามี)</small></label><input id="budget" maxlength="100" placeholder="เช่น 100–150 บาท"></div>
+<div><label for="date">วันแลกของขวัญ <small>(ถ้ามี)</small></label><input id="date" type="date"></div>
+</div>
+<button id="create-btn">สร้างห้องและรับลิงก์</button>
+<details><summary>วิธีเล่นและความเป็นส่วนตัว</summary><p>ส่งลิงก์ให้เฉพาะคนในกลุ่ม แต่ละคนเลือกชื่อของตัวเองแล้วจับได้ครั้งเดียว ระบบล็อกคู่ไว้ตั้งแต่สร้างห้อง ผู้จัดดูผลรวมไม่ได้</p><p>ทุกคนที่มีลิงก์เห็นรายชื่อและเลือกชื่อที่ยังว่างได้ ระบบไม่ได้ตรวจสอบตัวตน</p></details>
+</form></div>
+<div id="room-view" hidden>
+<section><h1 id="room-title"></h1><p id="room-meta"></p><button id="share">คัดลอกลิงก์ห้อง</button></section>
+<section id="join-box" hidden>
+<label for="person">คุณคือใคร</label><div class="select"><select id="person"></select></div>
+<p class="hint">ตรวจชื่อให้ดีก่อนกด จับได้ครั้งเดียว</p>
+<button id="join" disabled>จับของขวัญ</button></section>
+<section id="member-box" hidden>
+<p id="member-name"></p>
+<div id="result" hidden><span>คุณต้องซื้อของขวัญให้</span><strong id="recipient"></strong><button id="hide-result">ซ่อนผล</button></div>
+<button id="reveal" disabled>เปิดผลของฉัน</button></section>
+<section><div class="row"><h2 id="progress-label"></h2><button id="refresh">รีเฟรช</button></div>
+<div class="bar"><i id="progress-bar"></i></div>
+<ul id="roster" aria-label="ผู้เข้าร่วม"></ul></section>
+<details><summary>สำรองหรือกู้คืนสิทธิ์ดูผล</summary>
+<p class="hint">เปิดผลซ้ำได้ในเบราว์เซอร์เดิม ถ้าจะเปลี่ยนเครื่องให้เก็บไฟล์กุญแจไว้ ห้ามส่งไฟล์นี้ให้คนอื่น</p>
+<button id="backup" hidden>บันทึกไฟล์กุญแจ</button>
+<label for="restore">กู้คืนจากไฟล์กุญแจ</label><input type="file" id="restore" accept=".json,application/json"></details>
+<a href="?" id="new-room">สร้างห้องใหม่</a></div>
 </main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const READ_ERROR = 'อ่านไฟล์นี้ไม่ได้ กรุณาใช้ .xlsx, .xls, .csv หรือ .zip'
-const ZIP_EMPTY = 'ไม่พบไฟล์ .xlsx, .xls หรือ .csv ใน zip นี้'
-
-async function parseFile(file) {
-  const ext = file.name.split('.').pop().toLowerCase()
-  if (ext === 'zip') return parseZip(file)
-  if (!['xlsx', 'xls', 'csv'].includes(ext)) throw new Error(READ_ERROR)
-  let wb
-  // shortcut: reads at most 10,000 rows, so sheets formatted down to row 1,048,576 stay fast; raise if a list is ever longer
-  const opts = { sheetRows: 10001 }
-  try {
-    // CSV is decoded as UTF-8 ourselves: SheetJS would guess a legacy codepage and garble Thai
-    wb = ext === 'csv'
-      ? XLSX.read(new TextDecoder('utf-8').decode(await file.arrayBuffer()), { ...opts, type: 'string' })
-      : XLSX.read(await file.arrayBuffer(), { ...opts, type: 'array' })
-  } catch { throw new Error(READ_ERROR) }
-  const sheets = {}
-  for (const name of wb.SheetNames) sheets[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: '', blankrows: false })
-  return sheets
+const API='https://secret-santa-nut.ochreigloo16.chatgpt.site';const $=id=>document.getElementById(id);const id=new URL(location.href).searchParams.get('room');let room=null,credential=null,busy=false;
+const call=async(action,data)=>{const res=await fetch(API+'/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await res.json();if(!res.ok)throw Error(j.error||'ติดต่อระบบไม่สำเร็จ');return j};
+const fail=e=>{$('loading').hidden=true;$('error').textContent=e.message||String(e)};const clear=()=>$('error').textContent='';
+document.addEventListener('visibilitychange',()=>{if(document.hidden)$('hide-result').click()});
+const names=()=>$('names').value.split(/\r?\n/).map(s=>s.normalize('NFC').trim()).filter(Boolean);
+$('names').oninput=()=>$('name-count').textContent=names().length+' คน';
+const storageKey=()=> 'secret-santa-v1:'+id;
+const persist=c=>{localStorage.setItem(storageKey(),JSON.stringify(c));credential=c};
+const toLink=roomId=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',roomId);return u.href};
+$('create-form').onsubmit=async e=>{e.preventDefault();clear();$('create-btn').disabled=true;try{const r=await call('create',{title:$('title').value,budget:$('budget').value,date:$('date').value,names:names()});location.href=toLink(r.id)}catch(e){fail(e)}finally{$('create-btn').disabled=false}};
+function render(){
+ const joined=room.people.filter(p=>p.joined).length; $('room-title').textContent=room.title;$('room-meta').textContent=[room.budget?'งบ '+room.budget:'',/^\d{4}-\d{2}-\d{2}$/.test(room.date)?new Date(room.date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):room.date].filter(Boolean).join(' • ');
+ $('progress-label').textContent='จับแล้ว '+joined+' / '+room.people.length+' คน';$('progress-bar').style.width=100*joined/room.people.length+'%';
+ $('loading').hidden=true;$('room-view').hidden=false;
+ const mine=credential&&room.people[credential.member]?.joined&&credential.confirmed;
+ $('join-box').hidden=!!mine||room.ready;$('member-box').hidden=!mine;$('reveal').disabled=!mine||(!room.immediate&&!room.ready);
+ $('backup').hidden=!mine; if(mine)$('member-name').textContent='คุณคือ '+room.people[credential.member].name;
+ const list=$('person'),old=list.value;
+ const state=room.people.map(p=>Number(p.joined)).join('');
+ if(list.dataset.state===state)return;
+ list.dataset.state=state;
+ list.replaceChildren(new Option('เลือกชื่อของคุณ',''));
+ room.people.forEach((p,i)=>{if(!p.joined)list.add(new Option(p.name,i))});
+ list.value=old;
+ if(list.selectedIndex<0)list.selectedIndex=0;
+ list.onchange=()=>{$('join').disabled=busy||!list.value};
+ list.onchange();
+ $('roster').replaceChildren();room.people.forEach(p=>{const li=document.createElement('li'),name=document.createElement('span'),tag=document.createElement('span');name.textContent=p.name;tag.className='tag';tag.textContent=p.joined?'✓ จับแล้ว':'ยังไม่ได้จับ';if(p.joined)li.className='done';li.append(name,tag);$('roster').append(li)});
 }
-
-// Every supported file inside the zip becomes "file › sheet" entries in the sheet picker
-async function parseZip(file) {
-  let zip
-  try { zip = await JSZip.loadAsync(await file.arrayBuffer()) } catch { throw new Error(READ_ERROR) }
-  const sheets = {}
-  for (const entry of Object.values(zip.files)) {
-    const base = entry.name.split('/').pop()
-    if (entry.dir || base.startsWith('.') || entry.name.startsWith('__MACOSX/') || !/\.(xlsx|xls|csv)$/i.test(base)) continue
-    const inner = await parseFile(new File([await entry.async('arraybuffer')], base))
-    for (const [name, rows] of Object.entries(inner)) sheets[`${entry.name} › ${name}`] = rows
-  }
-  if (!Object.keys(sheets).length) throw new Error(ZIP_EMPTY)
-  return sheets
-}
-
-// Wheel geometry: pointer sits at the top; segment i spans [i*seg, (i+1)*seg) clockwise from it before rotation
-const TAU = Math.PI * 2
-function wheelIndexAt(rot, n) { return Math.floor((((-rot) % TAU) + TAU) % TAU / (TAU / n)) }
-// Rotation that ends with segment i under the pointer after at least 5 full turns; jitter offsets within the segment
-function wheelEnd(start, i, n, jitter) {
-  const target = -(i + 0.5) * (TAU / n) + jitter
-  return start + (((target - start) % TAU) + TAU) % TAU + TAU * 5
-}
-
-function extractNames(rows, col) {
-  return rows.slice(1).map(r => String(r[col] ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-}
-
-function randomIndex(n) {
-  const buf = new Uint32Array(1)
-  const limit = Math.floor(0x100000000 / n) * n // rejection sampling avoids modulo bias
-  do crypto.getRandomValues(buf); while (buf[0] >= limit)
-  return buf[0] % n
-}
-
-function pick(pool, removeAfter) {
-  if (!pool.length) throw new Error('empty pool')
-  const i = randomIndex(pool.length)
-  return { name: pool[i], pool: removeAfter ? pool.filter((_, j) => j !== i) : pool }
-}
-
-// Names that appear more than once, as [name, count] in order of first appearance
-function findDuplicates(names) {
-  const counts = new Map()
-  for (const n of names) counts.set(n, (counts.get(n) || 0) + 1)
-  return [...counts].filter(([, k]) => k > 1)
-}
-
-// Keep at most keep.get(name) copies of each name (default 1), in file order
-function limitDuplicates(names, keep) {
-  const seen = new Map()
-  return names.filter(n => {
-    const s = (seen.get(n) || 0) + 1
-    seen.set(n, s)
-    return s <= (keep.get(n) ?? 1)
-  })
-}
-
-// Which entries of allNames are no longer in pool; counts occurrences so duplicate names mark correctly
-function pickedFlags(allNames, pool) {
-  const left = new Map()
-  for (const n of pool) left.set(n, (left.get(n) || 0) + 1)
-  return allNames.map(n => {
-    const k = left.get(n)
-    if (k) { left.set(n, k - 1); return false }
-    return true
-  })
-}
-
-// ---------- UI ----------
-const $ = id => document.getElementById(id)
-const SAMPLE = ['นาย สมชาย ใจดี', 'น.ส. สมหญิง รักเรียน', 'ด.ช. ก้องภพ แสงทอง', 'ด.ญ. พิมพ์ชนก วงศ์ไทย',
-  'นาย ธนากร มีสุข', 'น.ส. อรุณี ศรีสวัสดิ์', 'ด.ช. ภูมิ พัฒนกุล', 'ด.ญ. ณิชา บุญมา']
-let sheets = {}, col = -1
-// history entries are { name, prize }, newest first; justWon shows the last winner's prize instead of the next one
-const state = { allNames: [], pool: [], history: [], removeAfter: true, spinning: false, run: 0, pending: null, justWon: false, wheel: false, rot: 0, wheelHold: null }
-
-// After a wheel spin the wheel keeps the names it spun with (winner still under the pointer) until the next spin
-function wheelNow() { return state.wheelHold ?? state.pool }
-
-const WHEEL_COLORS = [['#007377', '#ffffff'], ['#004848', '#ffffff'], ['#66bac0', '#003737'], ['#daff55', '#003737']]
-
-function drawWheel(names, rot) {
-  const c = $('wheel'), size = c.clientWidth
-  if (!size) return
-  const dpr = devicePixelRatio || 1, r = size / 2, n = names.length, seg = TAU / n
-  c.width = c.height = Math.round(size * dpr)
-  const ctx = c.getContext('2d')
-  ctx.setTransform(dpr, 0, 0, dpr, r * dpr, r * dpr)
-  c.setAttribute('aria-label', `วงล้อรายชื่อ ${n} คน`)
-  ctx.beginPath(); ctx.arc(0, 0, r - 2, 0, TAU); ctx.fillStyle = '#003737'; ctx.fill()
-  ctx.rotate(rot)
-  const textR = r - 16, fontPx = Math.min(18, Math.max(9, seg * r * 0.55))
-  ctx.font = `600 ${fontPx}px Kanit, Sarabun, sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
-  for (let i = 0; i < n; i++) {
-    // avoid the same colour on both sides of the seam between the last and first segment
-    const [bg, fg] = WHEEL_COLORS[i === n - 1 && n > 1 && i % 4 === 0 ? 2 : i % 4]
-    const a0 = i * seg - Math.PI / 2
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r - 6, a0, a0 + seg); ctx.closePath()
-    ctx.fillStyle = bg; ctx.fill()
-    if (n > 1) { ctx.strokeStyle = '#003737'; ctx.lineWidth = 1.5; ctx.stroke() }
-    // shortcut: labels are skipped when a slice is thinner than ~10px at the rim (very long lists); the name still shows below the wheel
-    if (seg * textR < 10) continue
-    let label = names[i]
-    const max = textR - r * 0.14
-    ctx.font = `600 ${fontPx}px Kanit, Sarabun, sans-serif`
-    const w = ctx.measureText(label).width
-    // shrink long names down to 11px before resorting to an ellipsis
-    if (w > max) ctx.font = `600 ${Math.max(11, Math.floor(fontPx * max / w))}px Kanit, Sarabun, sans-serif`
-    if (ctx.measureText(label).width > max) {
-      while (label.length > 1 && ctx.measureText(label + '…').width > max) label = label.slice(0, -1)
-      label += '…'
-    }
-    ctx.save(); ctx.rotate(a0 + seg / 2); ctx.fillStyle = fg; ctx.fillText(label, textR, 0); ctx.restore()
-  }
-  ctx.rotate(-rot)
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.1, 0, TAU); ctx.fillStyle = '#daff55'; ctx.fill()
-  ctx.lineWidth = 4; ctx.strokeStyle = '#003737'; ctx.stroke()
-}
-
-function spinWheel(names, i, run, finish) {
-  const n = names.length, start = state.rot
-  const end = wheelEnd(start, i, n, (Math.random() - 0.5) * 0.7 * TAU / n) // jitter is visual only; the winner is already chosen
-  const t0 = performance.now(), dur = 4500
-  const frame = now => {
-    if (run !== state.run) return
-    const p = Math.min(1, (now - t0) / dur)
-    state.rot = start + (end - start) * (1 - (1 - p) ** 3)
-    drawWheel(names, state.rot)
-    if (p < 1) return requestAnimationFrame(frame)
-    state.rot %= TAU // the next spin starts from where this one stopped
-    state.wheelHold = names
-    finish()
-  }
-  requestAnimationFrame(frame)
-}
-
-// Prize/task for the nth pick (1-based): line n of the textarea
-function prizeFor(n) { return ($('prizes').value.split('\n')[n - 1] || '').trim() }
-
-function renderPrize() {
-  const won = state.justWon && !state.spinning
-  const n = state.history.length + (won ? 0 : 1)
-  const prize = won ? state.history[0].prize : prizeFor(n)
-  const el = $('prize')
-  el.hidden = !prize
-  el.textContent = `ครั้งที่ ${n} · ${prize}`
-  el.classList.toggle('won', won)
-}
-
-// Bumping run makes any in-flight spin's timers drop their result
-function stopSpin() {
-  state.run++; state.spinning = false; state.pending = null; state.justWon = false; state.wheelHold = null
-  const n = $('name'); n.textContent = 'กดปุ่มสุ่มเพื่อเริ่ม'; n.className = 'name idle'
-}
-
-function showStep(id) { for (const s of ['import', 'columns', 'picker']) $(s).hidden = s !== id }
-
-async function loadFile(file) {
-  $('import-error').textContent = ''
-  try { sheets = await parseFile(file) } catch (e) { $('import-error').textContent = e.message; return }
-  $('file-name').textContent = 'ไฟล์: ' + file.name
-  const sel = $('sheet'); sel.replaceChildren()
-  for (const name of Object.keys(sheets)) sel.append(new Option(name, name))
-  $('sheet-row').hidden = sel.options.length < 2
-  renderPreview()
-  showStep('columns')
-}
-
-function renderPreview() {
-  const rows = sheets[$('sheet').value] || []
-  const table = $('preview'); table.replaceChildren()
-  col = -1
-  $('dupe-box').hidden = $('filter-row').hidden = true
-  $('filter').setAttribute('aria-expanded', 'false')
-  const width = rows.reduce((w, r) => Math.max(w, r.length), 0) // no spread: huge sheets overflow the call stack
-  if (!width) { setColStatus('ชีตนี้ไม่มีข้อมูล', true); return }
-  const head = table.createTHead().insertRow()
-  for (let c = 0; c < width; c++) {
-    const th = document.createElement('th'), b = document.createElement('button')
-    b.type = 'button'; b.setAttribute('aria-pressed', 'false')
-    b.textContent = String(rows[0][c] ?? '').trim() || `คอลัมน์ ${c + 1}`
-    b.onclick = () => selectColumn(c)
-    th.append(b); head.append(th)
-  }
-  const body = table.createTBody()
-  for (const r of rows.slice(1, 6)) {
-    const tr = body.insertRow()
-    for (let c = 0; c < width; c++) tr.insertCell().textContent = r[c] ?? ''
-  }
-  setColStatus('ยังไม่ได้เลือกคอลัมน์', false)
-}
-
-function selectColumn(c) {
-  col = c
-  const table = $('preview')
-  table.querySelectorAll('th button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === c)))
-  table.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((td, i) => td.classList.toggle('sel', i === c)))
-  keep = new Map()
-  const names = extractNames(sheets[$('sheet').value], c)
-  const dupes = findDuplicates(names)
-  $('filter-row').hidden = !names.length
-  $('dupe-summary').textContent = dupes.length
-    ? `พบชื่อซ้ำ ${dupes.length} ชื่อ — กรอกจำนวนที่จะเก็บไว้ (ถ้าไม่แก้ จะเหลือชื่อละ 1)`
-    : 'ไม่พบชื่อซ้ำในคอลัมน์นี้'
-  $('dupe-list').replaceChildren(...dupes.map(([name, k]) => {
-    const row = document.createElement('div'); row.className = 'dupe-row'
-    const label = Object.assign(document.createElement('span'), { className: 'dupe-name', textContent: name })
-    const count = Object.assign(document.createElement('span'), { className: 'muted', textContent: `พบ ${k} ครั้ง` })
-    const input = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: k, value: 1, inputMode: 'numeric' })
-    input.setAttribute('aria-label', `จำนวนที่จะเก็บไว้ของ ${name}`)
-    const clamp = v => Math.min(k, Math.max(1, Number.parseInt(v, 10) || 1))
-    input.oninput = () => { keep.set(name, clamp(input.value)); updateColStatus() }
-    input.onchange = () => { input.value = clamp(input.value) }
-    const field = document.createElement('label'); field.append('เก็บไว้', input, `จาก ${k}`)
-    const all = Object.assign(document.createElement('button'), { type: 'button', textContent: 'เก็บทั้งหมด' })
-    all.onclick = () => { input.value = k; keep.set(name, k); updateColStatus() }
-    row.append(label, count, field, all)
-    return row
-  }))
-  updateColStatus()
-}
-
-// User-chosen copies to keep per duplicated name; names not in the map keep 1
-let keep = new Map()
-
-function updateColStatus() {
-  const names = extractNames(sheets[$('sheet').value], col), n = names.length
-  if (!n) return setColStatus('คอลัมน์นี้ไม่มีรายชื่อ', true)
-  const dupes = findDuplicates(names).length
-  setColStatus(dupes ? `พบ ${n} รายชื่อ · ชื่อซ้ำ ${dupes} ชื่อ · จะใช้ ${limitDuplicates(names, keep).length} รายชื่อ` : `พบ ${n} รายชื่อ`, false, true)
-}
-
-function chosenNames() { return limitDuplicates(extractNames(sheets[$('sheet').value], col), keep) }
-
-function setColStatus(text, isError, canUse = false) {
-  const s = $('col-status'); s.textContent = text; s.className = isError ? 'error' : 'muted'
-  $('use').disabled = !canUse
-}
-
-function startPicking(names) {
-  stopSpin()
-  Object.assign(state, { allNames: names, pool: [...names], history: [] })
-  state.removeAfter = $('remove').checked
-  renderPicker()
-  showStep('picker')
-  $('spin').focus()
-}
-
-function renderPicker() {
-  $('left').textContent = state.pool.length
-  $('total').textContent = state.allNames.length
-  const empty = !state.pool.length
-  $('spin').disabled = empty || state.spinning
-  $('done').hidden = !empty || state.spinning
-  $('history').replaceChildren(...[...state.history].reverse().map(h => { // first pick on top
-    const li = document.createElement('li'); li.textContent = h.name
-    if (h.prize) li.append(Object.assign(document.createElement('span'), { className: 'prize-note', textContent: ' — ' + h.prize }))
-    return li
-  }))
-  renderPrize()
-  $('history-empty').hidden = state.history.length > 0
-  // the winner already left the pool when the spin started; count it back in so the list doesn't spoil the result
-  const flags = pickedFlags(state.allNames, state.pending == null ? state.pool : [...state.pool, state.pending])
-  $('roster').replaceChildren(...state.allNames.map((n, i) => {
-    const li = document.createElement('li'); li.textContent = n
-    if (flags[i]) { li.className = 'picked'; li.append(Object.assign(document.createElement('span'), { className: 'sr', textContent: ' (สุ่มแล้ว)' })) }
-    return li
-  }))
-  $('roster-count').textContent = state.allNames.length
-  $('roster-hint').hidden = !state.removeAfter
-  if (state.wheel && !state.spinning) drawWheel(wheelNow(), state.rot)
-}
-
-function spin() {
-  if (state.spinning || !state.pool.length) return
-  const before = state.pool
-  state.wheelHold = null
-  const { name, pool } = pick(state.pool, state.removeAfter) // winner decided before the animation
-  state.pool = pool
-  state.pending = state.removeAfter ? name : null
-  state.spinning = true; state.justWon = false
-  const run = state.run
-  const el = $('name')
-  const finish = () => {
-    if (run !== state.run) return
-    state.spinning = false; state.pending = null; state.justWon = true
-    const prize = prizeFor(state.history.length + 1)
-    state.history.unshift({ name, prize })
-    el.textContent = name; el.className = 'name'; void el.offsetWidth; el.className = 'name won'
-    $('announce').textContent = 'สุ่มได้: ' + name + (prize ? ' — ' + prize : '') // only the winner is announced, not the cycling names
-    renderPicker()
-    // disabling #spin mid-spin dropped focus to <body>; hand it back so Enter/Tab keep working
-    if (document.activeElement === document.body) (state.pool.length ? $('spin') : $('reset')).focus()
-  }
-  renderPicker()
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
-  if (state.wheel) {
-    el.textContent = 'กำลังหมุน…'; el.className = 'name idle'
-    return spinWheel(before, before.indexOf(name), run, finish) // indexOf: duplicate names land on the first identical slice
-  }
-  el.className = 'name spinning'
-  let delay = 40
-  const tick = () => {
-    if (run !== state.run) return
-    if (delay > 220) return finish()
-    el.textContent = state.allNames[randomIndex(state.allNames.length)]
-    delay *= 1.15
-    setTimeout(tick, delay)
-  }
-  tick()
-}
-
-const drop = $('drop')
-$('file').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = '' }
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over') }
-drop.ondragleave = () => drop.classList.remove('over')
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]) }
-$('sample').onclick = () => startPicking(SAMPLE)
-$('sheet').onchange = renderPreview
-$('use').onclick = () => startPicking(chosenNames())
-$('filter').onclick = () => {
-  const open = $('dupe-box').hidden
-  $('dupe-box').hidden = !open
-  $('filter').setAttribute('aria-expanded', String(open))
-}
-document.querySelectorAll('.change-file').forEach(b => b.onclick = () => { showStep('import'); $('file').focus() })
-$('spin').onclick = spin
-$('wheel-mode').onchange = e => {
-  if (state.spinning) stopSpin()
-  state.wheel = e.target.checked; state.wheelHold = null
-  $('wheel-wrap').hidden = !state.wheel
-  $('wheel-wrap').closest('.stage').classList.toggle('wheel-on', state.wheel)
-  renderPicker()
-}
-addEventListener('resize', () => { if (state.wheel && !state.spinning) drawWheel(wheelNow(), state.rot) })
-document.fonts.ready.then(() => { if (state.wheel && !state.spinning) drawWheel(wheelNow(), state.rot) })
-$('remove').onchange = e => { if (state.spinning) stopSpin(); state.wheelHold = null; state.removeAfter = e.target.checked; state.pool = [...state.allNames]; renderPicker() }
-$('prizes').oninput = renderPrize
-$('reset').onclick = () => { stopSpin(); state.pool = [...state.allNames]; state.history = []; renderPicker() }
-// Shift alone spins: fire on release, and only if no other key was pressed meanwhile (so Shift+Tab or Thai Shift letters don't spin)
-let shiftArmed = false
-document.addEventListener('keydown', e => { shiftArmed = e.key === 'Shift' && !e.repeat ? true : e.key === 'Shift' && shiftArmed })
-document.addEventListener('keyup', e => {
-  if (e.key !== 'Shift' || !shiftArmed) return
-  shiftArmed = false
-  if ($('picker').hidden || e.target.closest('input, textarea, select')) return
-  spin()
-})
-
-async function runTests() {
-  const fails = []
-  const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) fails.push(`${msg}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`) }
-  const ok = (c, msg) => { if (!c) fails.push(msg) }
-  try {
-    eq(extractNames([['เลขที่','ชื่อ-นามสกุล'],['1','  นาย  สมชาย   ใจดี '],['2',''],['3','น.ส. สมหญิง รักเรียน']], 1),
-       ['นาย สมชาย ใจดี','น.ส. สมหญิง รักเรียน'], 'extract')
-    eq(extractNames([['ชื่อ']], 0), [], 'header only')
-    eq(extractNames([['h'],['ก'],['ก']], 0), ['ก','ก'], 'duplicates kept')
-    eq(extractNames([['h','x'],['ก']], 1), [], 'short row')
-    for (let i = 0; i < 1000; i++) { const r = randomIndex(3); ok(r >= 0 && r < 3 && Number.isInteger(r), 'randomIndex range ' + r) }
-    let pool = ['a','b','c'], got = []
-    for (let i = 0; i < 3; i++) { const p = pick(pool, true); got.push(p.name); pool = p.pool }
-    eq(got.slice().sort(), ['a','b','c'], 'remove mode distinct'); eq(pool, [], 'remove mode empties')
-    const src = ['a','b','c']; const p2 = pick(src, false)
-    eq(p2.pool.length, 3, 'repeat mode keeps pool'); eq(src, ['a','b','c'], 'no mutation')
-    let threw = false; try { pick([], true) } catch { threw = true }; ok(threw, 'empty pool throws')
-    eq(pickedFlags(['ก','ข','ก'], ['ก']), [false, true, true], 'pickedFlags duplicates')
-    eq(pickedFlags(['ก','ข'], ['ก','ข']), [false, false], 'pickedFlags none picked')
-    eq(findDuplicates(['ก','ข','ก','ค','ข','ก']), [['ก',3],['ข',2]], 'findDuplicates')
-    eq(findDuplicates(['ก','ข']), [], 'findDuplicates none')
-    eq(limitDuplicates(['ก','ข','ก','ก','ข'], new Map()), ['ก','ข'], 'limitDuplicates default 1')
-    eq(limitDuplicates(['ก','ข','ก','ก','ข'], new Map([['ก', 2]])), ['ก','ข','ก'], 'limitDuplicates keep 2')
-    eq(limitDuplicates(['ก','ข','ก','ก','ข'], new Map([['ก', 3], ['ข', 2]])), ['ก','ข','ก','ก','ข'], 'limitDuplicates keep all')
-    for (const n of [1, 2, 7, 40]) for (let k = 0; k < 50; k++) {
-      const i = randomIndex(n), start = Math.random() * 40 - 20, jitter = (Math.random() - 0.5) * 0.7 * TAU / n
-      const end = wheelEnd(start, i, n, jitter)
-      ok(wheelIndexAt(end, n) === i, `wheel lands on ${i}/${n}`); ok(end - start >= TAU * 5, 'wheel turns 5+')
-    }
-
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['เลขที่','ชื่อ-นามสกุล'],[1,'นาย สมชาย ใจดี']]), 'ห้อง 1')
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['ชื่อ']]), 'ว่าง')
-    const xl = await parseFile(new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], 'a.xlsx'))
-    eq(Object.keys(xl), ['ห้อง 1','ว่าง'], 'xlsx sheets'); eq(xl['ห้อง 1'][1], ['1','นาย สมชาย ใจดี'], 'xlsx thai row')
-    const csv = await parseFile(new File(['﻿ชื่อ-นามสกุล,ห้อง\nนาย ก ข,1'], 'a.csv'))
-    const rows = Object.values(csv)[0]
-    eq(rows[0][0], 'ชื่อ-นามสกุล', 'csv BOM stripped'); eq(rows[1][0], 'นาย ก ข', 'csv thai')
-    const z = new JSZip()
-    z.file('ห้อง1.xlsx', XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))
-    z.file('sub/b.csv', '﻿ชื่อ-นามสกุล\nนาย ค ง')
-    z.file('__MACOSX/._ห้อง1.xlsx', 'junk'); z.file('notes.txt', 'x')
-    const zs = await parseFile(new File([await z.generateAsync({ type: 'uint8array' })], 'a.zip'))
-    eq(Object.keys(zs), ['ห้อง1.xlsx › ห้อง 1', 'ห้อง1.xlsx › ว่าง', 'sub/b.csv › Sheet1'], 'zip sheets')
-    eq(zs['sub/b.csv › Sheet1'][1], ['นาย ค ง'], 'zip csv thai')
-    const ez = new JSZip(); ez.file('a.txt', 'x')
-    let zthrew = false; try { await parseFile(new File([await ez.generateAsync({ type: 'uint8array' })], 'e.zip')) } catch (e) { zthrew = e.message === ZIP_EMPTY }; ok(zthrew, 'zip without sheets')
-    threw = false; try { await parseFile(new File(['x'], 'a.pdf')) } catch (e) { threw = e.message.includes('อ่านไฟล์นี้ไม่ได้') }; ok(threw, 'bad ext error')
-  } catch (e) { fails.push('threw: ' + e.message) }
-  document.title = fails.length ? 'TESTS FAIL: ' + fails[0] : 'TESTS PASS'
-  console.log(fails.length ? fails : 'all tests pass')
-}
-if (location.search.includes('test')) runTests()
-</script>
+async function refresh(){if(!id)return;room=await call('status',{id});render()}
+$('refresh').onclick=()=>{clear();refresh().catch(fail)};
+$('share').onclick=async()=>{try{await navigator.clipboard.writeText(toLink(id));$('share').textContent='คัดลอกแล้ว';setTimeout(()=>$('share').textContent='คัดลอกลิงก์ห้อง',2200)}catch{prompt('คัดลอกลิงก์นี้',toLink(id))}};
+$('join').onclick=async()=>{if(busy||!$('person').value)return;busy=true;clear();$('join').disabled=true;try{const member=Number($('person').value);if(!credential||credential.member!==member){const keys=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);const secret=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');persist({id,member,secret,publicKey:await crypto.subtle.exportKey('jwk',keys.publicKey),privateKey:await crypto.subtle.exportKey('jwk',keys.privateKey),confirmed:false})}
+room=await call('join',{id,member,secret:credential.secret,publicKey:credential.publicKey});persist({...credential,confirmed:true});render();await revealResult()}catch(e){fail(e)}finally{busy=false;$('join').disabled=!$('person').value}};
+async function revealResult(){clear();$('reveal').disabled=true;try{const result=await call('result',{id,member:credential.member,secret:credential.secret});const key=await crypto.subtle.importKey('jwk',credential.privateKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);const idx=Number(new TextDecoder().decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},key,Uint8Array.from(atob(result.cipher),c=>c.charCodeAt(0)))));if(!Number.isInteger(idx)||!room.people[idx]||idx===credential.member)throw Error('ผลไม่ถูกต้อง');$('recipient').textContent=room.people[idx].name;$('result').hidden=false}catch(e){fail(e)}finally{$('reveal').disabled=false}}
+$('reveal').onclick=revealResult;
+$('hide-result').onclick=()=>{$('result').hidden=true;$('recipient').textContent=''};
+$('backup').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(credential)],{type:'application/json'}));a.href=url;a.download='secret-santa-key.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('restore').onchange=async()=>{clear();try{const c=JSON.parse(await $('restore').files[0].text());if(c.id!==id||!Number.isInteger(c.member)||!room.people[c.member]?.joined||!/^[a-f0-9]{48}$/.test(c.secret)||!c.privateKey?.d)throw Error('ไฟล์ไม่ตรงกับห้อง');await crypto.subtle.importKey('jwk',c.privateKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);await call('result',{id,member:c.member,secret:c.secret});$('hide-result').click();persist({...c,confirmed:true});render()}catch(e){fail(e)}};
+if(id){$('create').hidden=true;$('loading').hidden=false;try{credential=JSON.parse(localStorage.getItem(storageKey())||'null')}catch{}refresh().then(async()=>{if(credential&&!credential.confirmed){try{room=await call('join',{id,member:credential.member,secret:credential.secret,publicKey:credential.publicKey});persist({...credential,confirmed:true});render()}catch(e){fail(e)}}}).catch(fail);setInterval(()=>{if(!busy&&!room?.ready&&!document.hidden)refresh().catch(fail)},3500)}
+</script></body></html>
