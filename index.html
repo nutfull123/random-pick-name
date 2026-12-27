@@ -47,9 +47,15 @@ details p{margin-block:8px}
 #person{padding-right:40px}
 .select{position:relative}
 .select:after{content:"";width:8px;height:8px;border:solid var(--pine);border-width:0 2px 2px 0;position:absolute;right:18px;top:18px;transform:rotate(45deg);pointer-events:none}
-#result{background:#fff1dd;border-left:4px solid var(--red);padding:18px;margin-top:12px}
-#recipient{display:block;overflow-wrap:anywhere;font-size:1.8rem;color:var(--red)}
-#result:not([hidden])~#reveal{display:none}
+#draw-scene{padding:0;border:0;border-radius:22px;width:min(94vw,420px);max-width:96vw;background:#fbfaf4;color:var(--pine);text-align:center;overflow:auto;max-height:95dvh}
+#draw-scene::backdrop{background:#092620c9}
+#glass{display:block;width:100%;height:auto}
+#skip,#hide-result{width:auto;min-width:130px;margin:5px auto 18px}
+#skip{color:var(--pine);background:none}
+#result{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);width:78%;max-height:32%;overflow:auto;color:#54391a;line-height:1.45;font-size:clamp(.88rem,4vw,1rem)}
+#recipient{display:block;font-size:clamp(1.35rem,7vw,2rem);color:var(--red);overflow-wrap:anywhere;margin-top:4px}
+#slip{position:relative}
+#skip,#hide-result{margin:5px auto 18px}
 #refresh,#new-room{width:auto;color:var(--pine);background:none;padding:8px 0;font-size:.94rem;font-weight:600}
 #new-room{display:inline-block}
 .bar{height:6px;border-radius:5px;background:#dfe6df;overflow:hidden}
@@ -89,7 +95,6 @@ li{padding:12px 0;display:flex;justify-content:space-between;gap:14px;border-bot
 <button id="join" disabled>จับของขวัญ</button></section>
 <section id="member-box" hidden>
 <p id="member-name"></p>
-<div id="result" hidden><span>คุณต้องซื้อของขวัญให้</span><strong id="recipient"></strong><button id="hide-result">ซ่อนผล</button></div>
 <button id="reveal" disabled>เปิดผลของฉัน</button></section>
 <section><div class="row"><h2 id="progress-label"></h2><button id="refresh">รีเฟรช</button></div>
 <div class="bar"><i id="progress-bar"></i></div>
@@ -100,10 +105,100 @@ li{padding:12px 0;display:flex;justify-content:space-between;gap:14px;border-bot
 <label for="restore">กู้คืนจากไฟล์กุญแจ</label><input type="file" id="restore" accept=".json,application/json"></details>
 <a href="?" id="new-room">สร้างห้องใหม่</a></div>
 </main>
+<dialog id="draw-scene" aria-label="ผลจับของขวัญ">
+<div id="slip"><canvas id="glass" width="720" height="720" aria-label="มือหยิบกระดาษจากโหลแล้วคลี่ออก"></canvas>
+
+<div id="result" hidden aria-live="polite"><span>คุณต้องซื้อของขวัญให้</span><strong id="recipient"></strong></div>
+</div><button id="skip">ข้ามแอนิเมชัน</button><button id="hide-result" hidden>ซ่อนผล</button>
+</dialog>
 <script>
 const API='https://secret-santa-nut.ochreigloo16.chatgpt.site';const $=id=>document.getElementById(id);const id=new URL(location.href).searchParams.get('room');let room=null,credential=null,busy=false;
 const call=async(action,data)=>{const res=await fetch(API+'/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await res.json();if(!res.ok)throw Error(j.error||'ติดต่อระบบไม่สำเร็จ');return j};
 const fail=e=>{$('loading').hidden=true;$('error').textContent=e.message||String(e)};const clear=()=>$('error').textContent='';
+const stage=$('draw-scene'),canvas=$('glass'),ctx=canvas.getContext('2d');
+let frame=0, drawing=false, generation=0, finishScene=null;
+function paint(t){
+ const c=ctx, ease=(a,b)=>{let u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
+ const path=(s,fill,stroke,w=2)=>{const p=new Path2D(s);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}};
+ const oval=(x,y,w,h,color)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()};
+ const paper=(x,y,angle,color,w=48,h=27)=>{
+   c.save();c.translate(x,y);c.rotate(angle);c.scale(w/48,h/27);
+   path('M-24 -13L24 -13L24 14L-24 14Z',color,'#75523b77',1);
+   path('M-24 -13L1 5L24 -13L0 0Z','#ffffff88');
+   path('M-24 -13L0 5L24 -13',null,'#57332240',1);c.restore()
+ };
+ c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,360);c.lineJoin='round';c.lineCap='round';
+ const reach=ease(100,1050),lift=ease(1290,2130),release=ease(2040,2460),out=ease(1950,2410);
+ const x=180+24*(1-reach)-10*Math.sin(reach*Math.PI)+5*Math.sin(lift*Math.PI), y=-32+251*reach-146*lift-198*release;
+ const py=219-146*lift+77*ease(2040,2490),px=180+5*Math.sin(lift*Math.PI);
+ const squeeze=ease(950,1220)-release,shake=Math.sin(15*ease(830,1510))*Math.sin(Math.PI*ease(830,1510));
+ const body='M107 151L107 174Q107 181 92 190Q72 202 72 227L76 300Q78 327 107 329Q180 338 253 329Q282 327 284 300L288 227Q288 202 268 190Q253 181 253 174L253 151Z';
+ function glass(front){
+   c.save();c.globalAlpha=1-out;c.translate(0,out*92);
+   if(!front){
+     oval(180,332,121,12,'#143c301c');path(body,'#cce7dcaa','#659d8f',2);
+     oval(180,151,81,14,'#f9fffb');oval(180,151,73,9,'#8bb4a9');
+     for(let i=0;i<19;i++){
+       let row=Math.floor(i/5),col=i%5;
+       paper(105+col*37+(row%2)*5+shake*3,303-row*23+Math.sin(i*3.6)*7+shake*5,Math.sin(5*i)*.72+shake*.12,['#ffbb81','#ffefbd','#ef8a76','#82b8a4','#fffaf0'][i%5],44,25)
+     }
+   }else{
+     for(let i=0;i<9;i++)paper(106+i%5*36+Math.floor(i/5)*17,302-33*Math.floor(i/5)+Math.cos(i*5)*6,Math.cos(4*i)*.5,['#f4a885','#fff3c9','#7aaf99','#f7c463'][i%4]);
+     const g=c.createLinearGradient(75,0,285,0);['#fff9','#ffffff15','#86beb924','#ffffff52','#fff1'].forEach((v,i)=>g.addColorStop(i/4,v));
+     path(body,g,'#5c988c',2);
+     path('M99 150Q180 173 261 150L261 159Q180 184 99 159Z','#d1f0e9bf','#5c988c');
+     path('M103 155Q143 167 182 165M88 226L90 276M93 290L94 298M272 235L270 253',null,'#ffffffdd',5);
+     path('M108 174Q180 191 252 174',null,'#b83930',5);
+     path('M180 183C142 145 133 202 180 183C220 148 224 203 180 183M180 183L157 210M180 183L195 213',null,'#c54334',5)
+   }c.restore()
+ }
+ glass(false);
+ c.save();c.translate(x,y);c.rotate(.16*(1-lift));
+ const ink='#843f2e',skin='#ffbe92';
+ path('M-23 -127L-25 -93Q-48 -72 -44 -48L-38 -21Q-35 -12 -26 -18L-19 -12Q-10 -8 -6 -21L-1 -37L14 -21L'+(17-13*squeeze)+' 4Q'+(17-13*squeeze)+' 15 '+(27-13*squeeze)+' 11L39 -25Q49 -51 33 -79L28 -128Z',skin,ink);
+ path('M-39 -39L-28 -22Q-22 -16 -17 -25L-24 -43M-16 -26L-11 -42',null,'#c17352',2);
+ path('M-45 -287L57 -287L42 -111L-34 -111Z','#174f40','#113b32');
+ path('M-37 -124L43 -124Q50 -124 48 -115L45 -93Q44 -88 37 -88L-34 -88Q-41 -88 -41 -95L-42 -115Q-43 -124 -37 -124Z','#d9563e','#963d30');
+ for(let i=-31;i<=40;i+=10)path('M'+i+' -117v22',null,'#ffb18a',2);
+ c.restore();
+ const zoom=ease(2040,2520),unfold=ease(2490,3230);
+ c.save();c.translate(px,py+16+10*zoom);c.rotate(-.13*(1-zoom));
+ const w=54+49*zoom,h=32+90*zoom;
+ c.shadowColor='#76492938';c.shadowBlur=15*zoom;c.shadowOffsetY=7*zoom;
+ c.fillStyle='#ffefbf';c.fillRect(-w/2,-h/2,w,h);c.shadowColor='transparent';
+ for(const side of [-1,1]){
+   c.save();c.scale(side,1);c.translate(w/2,0);
+   let f=Math.cos(unfold*Math.PI),rise=Math.sin(unfold*Math.PI)*18;
+   path('M0 '+(-h/2)+'L'+(-w*f)+' '+(-h/2-rise)+'L'+(-w*f)+' '+(h/2+rise)+'L0 '+h/2+'Z',f>0?'#ffda87':'#fff2cc','#dbb672',.7);
+   c.restore()
+ }
+ if(!unfold){oval(0,0,7+7*zoom,7+7*zoom,'#b54132');path('M-4 0L-1 3L4 -3',null,'#ffe8b1',1.6)}
+ c.restore();
+ c.save();c.translate(x,y);c.rotate(.16*(1-lift));c.translate(13*squeeze,0);
+ path('M-36 -62Q-47 -45 -37 -20L-30 4Q-28 16 -18 12Q-10 9 -15 -6L-20 -29L-8 -47',skin,ink);
+ path('M-29 1Q-24 -4 -18 -3L-17 4Q-21 11 -27 7Z','#ffdbbe','#d58762',1);c.restore();
+ glass(true);
+ if(unfold>.65)for(let i=0;i<12;i++){let a=i*Math.PI/6;c.save();c.translate(180+Math.cos(a)*153,176+Math.sin(a)*110);c.rotate(a+.4);c.fillStyle=['#d24b36','#eba640','#27735d'][i%3];c.fillRect(-3,-6,6,12);c.restore()}
+}
+function animateDraw(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
+ return new Promise(resolve=>{
+   const start=performance.now();
+   finishScene=()=>{cancelAnimationFrame(frame);finishScene=null;resolve()};
+   function tick(now){
+     try{paint(now-start)}catch{finishScene();return}
+     if(now-start>=3240)finishScene();else frame=requestAnimationFrame(tick)
+   }
+   tick(start)
+ })
+}
+function conceal(){
+ generation++;finishScene?.();if(stage.open)stage.close();$('skip').hidden=false;$('hide-result').hidden=true;$('recipient').textContent='';$('result').hidden=true
+}
+stage.oncancel=e=>{e.preventDefault();conceal()};
+$('skip').onclick=()=>finishScene?.();
+
+window.addEventListener('pagehide',conceal);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)$('hide-result').click()});
 const names=()=>$('names').value.split(/\r?\n/).map(s=>s.normalize('NFC').trim()).filter(Boolean);
 $('names').oninput=()=>$('name-count').textContent=names().length+' คน';
@@ -133,11 +228,26 @@ function render(){
 async function refresh(){if(!id)return;room=await call('status',{id});render()}
 $('refresh').onclick=()=>{clear();refresh().catch(fail)};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(toLink(id));$('share').textContent='คัดลอกแล้ว';setTimeout(()=>$('share').textContent='คัดลอกลิงก์ห้อง',2200)}catch{prompt('คัดลอกลิงก์นี้',toLink(id))}};
-$('join').onclick=async()=>{if(busy||!$('person').value)return;busy=true;clear();$('join').disabled=true;try{const member=Number($('person').value);if(!credential||credential.member!==member){const keys=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);const secret=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');persist({id,member,secret,publicKey:await crypto.subtle.exportKey('jwk',keys.publicKey),privateKey:await crypto.subtle.exportKey('jwk',keys.privateKey),confirmed:false})}
-room=await call('join',{id,member,secret:credential.secret,publicKey:credential.publicKey});persist({...credential,confirmed:true});render();await revealResult()}catch(e){fail(e)}finally{busy=false;$('join').disabled=!$('person').value}};
-async function revealResult(){clear();$('reveal').disabled=true;try{const result=await call('result',{id,member:credential.member,secret:credential.secret});const key=await crypto.subtle.importKey('jwk',credential.privateKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);const idx=Number(new TextDecoder().decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},key,Uint8Array.from(atob(result.cipher),c=>c.charCodeAt(0)))));if(!Number.isInteger(idx)||!room.people[idx]||idx===credential.member)throw Error('ผลไม่ถูกต้อง');$('recipient').textContent=room.people[idx].name;$('result').hidden=false}catch(e){fail(e)}finally{$('reveal').disabled=false}}
-$('reveal').onclick=revealResult;
-$('hide-result').onclick=()=>{$('result').hidden=true;$('recipient').textContent=''};
+$('join').onclick=async()=>{if(busy||!$('person').value)return;busy=true;const session=generation;clear();$('join').textContent='กำลังจับ…';$('join').disabled=true;try{const member=Number($('person').value);if(!credential||credential.member!==member){const keys=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);const secret=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');persist({id,member,secret,publicKey:await crypto.subtle.exportKey('jwk',keys.publicKey),privateKey:await crypto.subtle.exportKey('jwk',keys.privateKey),confirmed:false})}
+room=await call('join',{id,member,secret:credential.secret,publicKey:credential.publicKey});persist({...credential,confirmed:true});render();if(session===generation&&!document.hidden)await revealResult(true)}catch(e){fail(e)}finally{busy=false;$('join').textContent='จับของขวัญ';$('join').disabled=!$('person').value}};
+async function revealResult(first=false){
+ if(drawing||document.hidden)return;
+ drawing=true;
+ const session=++generation;
+ clear();$('reveal').disabled=true;try{const result=await call('result',{id,member:credential.member,secret:credential.secret});const key=await crypto.subtle.importKey('jwk',credential.privateKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);const idx=Number(new TextDecoder().decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},key,Uint8Array.from(atob(result.cipher),c=>c.charCodeAt(0)))));if(!Number.isInteger(idx)||!room.people[idx]||idx===credential.member)throw Error('ผลไม่ถูกต้อง');if(session!==generation||document.hidden)return;
+ stage.showModal();
+ if(first)await animateDraw();
+ if(session!==generation||document.hidden)return;
+ paint(3240);
+ $('skip').hidden=true;$('hide-result').hidden=false;
+ $('recipient').textContent=room.people[idx].name;
+ $('recipient').style.fontSize=room.people[idx].name.length>20?'1rem':'';
+ $('result').hidden=false;
+ $('result').scrollTop=0;$('hide-result').focus();
+ }catch(e){conceal();fail(e)}finally{drawing=false;$('reveal').disabled=false}
+}
+$('reveal').onclick=()=>revealResult(false);
+$('hide-result').onclick=conceal;
 $('backup').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(credential)],{type:'application/json'}));a.href=url;a.download='secret-santa-key.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('restore').onchange=async()=>{clear();try{const c=JSON.parse(await $('restore').files[0].text());if(c.id!==id||!Number.isInteger(c.member)||!room.people[c.member]?.joined||!/^[a-f0-9]{48}$/.test(c.secret)||!c.privateKey?.d)throw Error('ไฟล์ไม่ตรงกับห้อง');await crypto.subtle.importKey('jwk',c.privateKey,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);await call('result',{id,member:c.member,secret:c.secret});$('hide-result').click();persist({...c,confirmed:true});render()}catch(e){fail(e)}};
 if(id){$('create').hidden=true;$('loading').hidden=false;try{credential=JSON.parse(localStorage.getItem(storageKey())||'null')}catch{}refresh().then(async()=>{if(credential&&!credential.confirmed){try{room=await call('join',{id,member:credential.member,secret:credential.secret,publicKey:credential.publicKey});persist({...credential,confirmed:true});render()}catch(e){fail(e)}}}).catch(fail);setInterval(()=>{if(!busy&&!room?.ready&&!document.hidden)refresh().catch(fail)},3500)}
